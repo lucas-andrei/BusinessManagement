@@ -1,56 +1,83 @@
-﻿using BusinessFramework;
-using BusinessFramework.Database;
+﻿using BusinessFramework.Database;
 using BusinessFramework.Models;
-using BusinessFramework.Repositories;
-using BusinessFramework.Services;
-using Microsoft.EntityFrameworkCore;
+using BusinessFramework.Storage;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
-var builder = Host.CreateApplicationBuilder(args);
+var configuration = new ConfigurationBuilder()
+    .AddJsonFile("appsettings.json")
+    .Build();
 
-builder.Services.AddBusinessFrameworkSql(builder.Configuration);
+var services = new ServiceCollection();
 
-var app = builder.Build();
+services.AddMongoDatabase(configuration);
 
-Console.WriteLine("Aplicatia a pornit!");
+services.AddScoped(typeof(IDataStorage<,>), typeof(NoSQLStorage<,>));
 
-using (var scope = app.Services.CreateScope())
+var serviceProvider = services.BuildServiceProvider();
+
+using var scope = serviceProvider.CreateScope();
+
+var storage = scope.ServiceProvider
+    .GetRequiredService<IDataStorage<Ingredient, Guid>>();
+
+try
 {
-    var dbContext = scope.ServiceProvider
-        .GetRequiredService<AppDbContext>();
+    // 1. Inserare
+    var ingredient = new Ingredient("TestMozzarella", 500);
 
-    await dbContext.Database.EnsureCreatedAsync();
+    await storage.AddAsync(ingredient);
+
+    Console.WriteLine("Ingredient inserat.");
+
+    // 2. Citire după ID
+    var found = await storage.GetByIdAsync(ingredient.Id);
 
     Console.WriteLine(
-        $"Database: {dbContext.Database.GetDbConnection().DataSource}"
+        found != null
+            ? $"Gasit: {found.Name}, cantitate: {found.Quantity}"
+            : "Ingredientul nu a fost gasit."
     );
 
-    var ingredientLookup = scope.ServiceProvider
-        .GetRequiredService<EntityLookupService<Ingredient>>();
+    // 3. Citire după proprietate
+    var byName = await storage.GetByPropertyAsync(
+        x => x.Name == "TestMozzarella"
+    );
 
-    var foodItemRepository = scope.ServiceProvider
-        .GetRequiredService<GenericRepository<FoodItem, Guid>>();
+    Console.WriteLine(
+        byName != null
+            ? $"Cautare dupa nume: {byName.Name}"
+            : "Cautarea dupa nume a esuat."
+    );
 
-    var beverageRepository = scope.ServiceProvider
-        .GetRequiredService<GenericRepository<Beverage, Guid>>();
-    var ingredientRepository = scope.ServiceProvider
-    .GetRequiredService<GenericRepository<Ingredient, Guid>>();
-    FoodItem pizza = new FoodItem("Pizza Margherita", 25.0f);
-    Ingredient flour = new Ingredient("Faina", 1000);
-    Ingredient mozzarella = new Ingredient("Mozzarella", 500);
-    await ingredientRepository.AddAsync(flour);
-    await ingredientRepository.AddAsync(mozzarella);
-    await pizza.AddIngredientAsync("Faina", 100, ingredientLookup);
-    await pizza.AddIngredientAsync("Mozzarella", 150, ingredientLookup);
+    // 4. Citire toate
+    var all = await storage.GetAllAsync();
 
-    Beverage cola = new Beverage("Cola", 8.5f, 20);
+    Console.WriteLine($"Total ingrediente: {all.Count()}");
 
-    await foodItemRepository.AddAsync(pizza);
-    await beverageRepository.AddAsync(cola);
+    // 5. Actualizare
+    ingredient.ModifyQuantity(100);
 
-    Console.WriteLine("Produsele au fost salvate!");
+    await storage.UpdateAsync(ingredient);
+
+    var updated = await storage.GetByIdAsync(ingredient.Id);
+
+    Console.WriteLine(
+        $"Cantitate dupa update: {updated?.Quantity}"
+    );
+
+    // 6. Stergere
+    await storage.DeleteAsync(ingredient.Id);
+
+    var deleted = await storage.GetByIdAsync(ingredient.Id);
+
+    Console.WriteLine(
+        deleted == null
+            ? "Ingredient sters cu succes."
+            : "Stergerea a esuat."
+    );
 }
-
-Console.WriteLine("Dupa RunAsync");
-await app.RunAsync();
+catch (Exception ex)
+{
+    Console.WriteLine(ex);
+}

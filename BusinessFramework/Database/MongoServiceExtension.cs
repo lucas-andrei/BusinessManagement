@@ -1,3 +1,6 @@
+using MongoDB.Bson;
+using MongoDB.Bson.Serialization;
+using MongoDB.Bson.Serialization.Serializers;
 using MongoDB.Driver;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Configuration;
@@ -10,6 +13,10 @@ public static class MongoServiceExtensions
         this IServiceCollection services,
         IConfiguration configuration)
     {
+        BsonSerializer.RegisterSerializer(
+            new GuidSerializer(GuidRepresentation.Standard)
+        );
+
         string connectionString =
             configuration.GetConnectionString("MongoDatabase")
             ?? throw new InvalidOperationException(

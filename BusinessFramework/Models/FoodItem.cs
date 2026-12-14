@@ -81,4 +81,20 @@ public class FoodItem : MenuOption
 
         return true;
     }
+    public async Task ModifyStockAsync(
+        int multiplier,
+        IStockService stockService)
+    {
+        if (multiplier == 0)
+            throw new ArgumentException("Cantitate invalida.");
+
+        foreach (var ingredient in Ingredients)
+        {
+            await stockService.ModifyStockAsync(
+                ingredient.Key,
+                -ingredient.Value * multiplier);
+        }
+    }
 }
+
+
