@@ -1,83 +1,144 @@
-﻿using BusinessFramework.Database;
+﻿
 using BusinessFramework.Models;
-using BusinessFramework.Storage;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.DependencyInjection;
 
-var configuration = new ConfigurationBuilder()
-    .AddJsonFile("appsettings.json")
-    .Build();
+// ==========================================
+// FOOD MENU TEST
+// ==========================================
 
-var services = new ServiceCollection();
+Console.WriteLine("\n========== FOOD MENU TEST ==========");
 
-services.AddMongoDatabase(configuration);
+Menu foodMenu = new Menu();
 
-services.AddScoped(typeof(IDataStorage<,>), typeof(NoSQLStorage<,>));
+// Cream produsele
+var pizza = new FoodItem("Margherita", 25.0f);
+var burger = new FoodItem("Burger", 30.0f);
 
-var serviceProvider = services.BuildServiceProvider();
+// Adaugam produsele
+foodMenu.AddOption(pizza);
+foodMenu.AddOption(burger);
 
-using var scope = serviceProvider.CreateScope();
+Console.WriteLine("Produse adaugate in FoodMenu.");
 
-var storage = scope.ServiceProvider
-    .GetRequiredService<IDataStorage<Ingredient, Guid>>();
+// Afisam toate produsele
+Console.WriteLine("\nProduse disponibile:");
 
-try
+foreach (var option in foodMenu.GetAllOptions())
 {
-    // 1. Inserare
-    var ingredient = new Ingredient("TestMozzarella", 500);
-
-    await storage.AddAsync(ingredient);
-
-    Console.WriteLine("Ingredient inserat.");
-
-    // 2. Citire după ID
-    var found = await storage.GetByIdAsync(ingredient.Id);
-
     Console.WriteLine(
-        found != null
-            ? $"Gasit: {found.Name}, cantitate: {found.Quantity}"
-            : "Ingredientul nu a fost gasit."
-    );
-
-    // 3. Citire după proprietate
-    var byName = await storage.GetByPropertyAsync(
-        x => x.Name == "TestMozzarella"
-    );
-
-    Console.WriteLine(
-        byName != null
-            ? $"Cautare dupa nume: {byName.Name}"
-            : "Cautarea dupa nume a esuat."
-    );
-
-    // 4. Citire toate
-    var all = await storage.GetAllAsync();
-
-    Console.WriteLine($"Total ingrediente: {all.Count()}");
-
-    // 5. Actualizare
-    ingredient.ModifyQuantity(100);
-
-    await storage.UpdateAsync(ingredient);
-
-    var updated = await storage.GetByIdAsync(ingredient.Id);
-
-    Console.WriteLine(
-        $"Cantitate dupa update: {updated?.Quantity}"
-    );
-
-    // 6. Stergere
-    await storage.DeleteAsync(ingredient.Id);
-
-    var deleted = await storage.GetByIdAsync(ingredient.Id);
-
-    Console.WriteLine(
-        deleted == null
-            ? "Ingredient sters cu succes."
-            : "Stergerea a esuat."
+        $"Nume: {option.Name}, Pret: {option.Price}, ID: {option.Id}"
     );
 }
-catch (Exception ex)
+
+// Cautam dupa nume si obtinem ID-ul
+Guid? pizzaId = foodMenu.FindOptionId("Margherita");
+
+Console.WriteLine(
+    pizzaId.HasValue
+        ? $"\nID Margherita: {pizzaId}"
+        : "\nMargherita nu a fost gasita."
+);
+
+// Verificam corectitudinea ID-ului
+Console.WriteLine(
+    $"ID corect: {pizzaId == pizza.Id}"
+);
+
+// Cautam un produs inexistent
+Guid? unknownFoodId = foodMenu.FindOptionId("Sushi");
+
+Console.WriteLine(
+    $"Produs inexistent returneaza null: {unknownFoodId == null}"
+);
+
+// Stergem un produs
+foodMenu.RemoveOption("Burger");
+
+Console.WriteLine("\nBurger eliminat.");
+
+Console.WriteLine(
+    $"Burger mai exista: {foodMenu.FindOptionId("Burger") != null}"
+);
+
+Console.WriteLine(
+    $"Numar produse ramase: {foodMenu.GetAllOptions().Count()}"
+);
+
+
+// ==========================================
+// BEVERAGE MENU TEST
+// ==========================================
+
+Console.WriteLine("\n========== BEVERAGE MENU TEST ==========");
+
+Menu beverageMenu = new Menu();
+
+// Cream bauturile
+var cola = new Beverage("Cola", 8.5f, 20);
+var water = new Beverage("Apa", 5.0f, 30);
+
+// Adaugam bauturile
+beverageMenu.AddOption(cola);
+beverageMenu.AddOption(water);
+
+Console.WriteLine("Produse adaugate in BeverageMenu.");
+
+// Afisam toate produsele
+Console.WriteLine("\nProduse disponibile:");
+
+foreach (var option in beverageMenu.GetAllOptions())
 {
-    Console.WriteLine(ex);
+    Console.WriteLine(
+        $"Nume: {option.Name}, Pret: {option.Price}, ID: {option.Id}"
+    );
 }
+
+// Cautam dupa nume si obtinem ID-ul
+Guid? colaId = beverageMenu.FindOptionId("Cola");
+
+Console.WriteLine(
+    colaId.HasValue
+        ? $"\nID Cola: {colaId}"
+        : "\nCola nu a fost gasita."
+);
+
+// Verificam corectitudinea ID-ului
+Console.WriteLine(
+    $"ID corect: {colaId == cola.Id}"
+);
+
+// Cautam o bautura inexistenta
+Guid? unknownBeverageId = beverageMenu.FindOptionId("Fanta");
+
+Console.WriteLine(
+    $"Produs inexistent returneaza null: {unknownBeverageId == null}"
+);
+
+// Stergem o bautura
+beverageMenu.RemoveOption("Apa");
+
+Console.WriteLine("\nApa eliminata.");
+
+Console.WriteLine(
+    $"Apa mai exista: {beverageMenu.FindOptionId("Apa") != null}"
+);
+
+Console.WriteLine(
+    $"Numar produse ramase: {beverageMenu.GetAllOptions().Count()}"
+);
+
+
+// ==========================================
+// MENU SEPARATION TEST
+// ==========================================
+
+Console.WriteLine("\n========== MENU SEPARATION TEST ==========");
+
+Console.WriteLine(
+    $"Margherita in BeverageMenu: {beverageMenu.FindOptionId("Margherita") != null}"
+);
+
+Console.WriteLine(
+    $"Cola in FoodMenu: {foodMenu.FindOptionId("Cola") != null}"
+);
+
+Console.WriteLine("\n========== TESTS FINISHED ==========");

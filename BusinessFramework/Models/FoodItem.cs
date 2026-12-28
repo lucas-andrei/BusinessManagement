@@ -33,8 +33,11 @@
 // }
 namespace BusinessFramework.Models;
 using BusinessFramework.Services;
+using MongoDB.Bson.Serialization.Attributes;
+using MongoDB.Bson.Serialization.Options;
 public class FoodItem : MenuOption
 {
+    [BsonDictionaryOptions(DictionaryRepresentation.ArrayOfDocuments)]
     public Dictionary<Guid, int> Ingredients { get; private set; }
     public FoodItem(string name, float price)
     : base(name, price)

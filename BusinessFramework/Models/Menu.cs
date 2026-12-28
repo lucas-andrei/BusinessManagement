@@ -1,33 +1,44 @@
+using System.Collections.Generic;
+using System.Linq;
+
 namespace BusinessFramework.Models;
 
 public class Menu
 {
-    public Guid Id { get; private set; } = Guid.NewGuid();
-    public string Name { get; private set; }
+    private List<MenuOption> options;
 
-    private List<Guid> options;
-
-    public Menu(string name)
+    public Menu()
     {
-        Name = name;
-        options = new List<Guid>();
+        options = new List<MenuOption>();
     }
 
-    public void AddOption(Guid optionId)
+    public void AddOption(MenuOption option)
     {
-        if (options.Contains(optionId))
-            throw new ArgumentException("Produsul exista deja in meniu.");
-
-        options.Add(optionId);
+        options.Add(option);
     }
 
-    public void RemoveOption(Guid optionId)
+    public void RemoveOption(string name)
     {
-        if (!options.Remove(optionId))
-            throw new ArgumentException("Produsul nu exista in meniu.");
+        MenuOption? option = options.FirstOrDefault(
+            x => x.Name == name
+        );
+
+        if (option == null)
+            throw new ArgumentException("Produsul nu exista.");
+
+        options.Remove(option);
     }
 
-    public IEnumerable<Guid> GetAllOptions()
+    public Guid? FindOptionId(string name)
+    {
+        MenuOption? option = options.FirstOrDefault(
+            x => x.Name == name
+        );
+
+        return option?.Id;
+    }
+
+    public IEnumerable<MenuOption> GetAllOptions()
     {
         return options;
     }
