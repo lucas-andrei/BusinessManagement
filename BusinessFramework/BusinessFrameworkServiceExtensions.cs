@@ -23,6 +23,9 @@ public static class BusinessFrameworkServiceExtensions
     services.AddScoped<StockServiceIngredient>();
     services.AddScoped<StockServiceBeverage>();
     services.AddScoped(typeof(EntityLookupService<>));
+    services.AddScoped<MenuService>();
+    services.AddScoped<OrderService>();
+    services.AddScoped<InventoryService>();
     return services;
 }
     public static IServiceCollection AddBusinessFrameworkMongo(
@@ -40,6 +43,9 @@ public static class BusinessFrameworkServiceExtensions
     services.AddScoped<StockServiceIngredient>();
     services.AddScoped<StockServiceBeverage>();
     services.AddScoped(typeof(EntityLookupService<>));
+    services.AddScoped<MenuService>();
+    services.AddScoped<OrderService>();
+    services.AddScoped<InventoryService>();
     return services;
 }
 }

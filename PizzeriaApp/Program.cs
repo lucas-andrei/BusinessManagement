@@ -1,144 +1,186 @@
 ﻿
+using BusinessFramework;
 using BusinessFramework.Models;
+using BusinessFramework.Services;
+using BusinessFramework.Repositories;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
-// ==========================================
-// FOOD MENU TEST
-// ==========================================
+IHost host = Host.CreateDefaultBuilder(args)
+    .ConfigureAppConfiguration((context, config) =>
+    {
+        config.AddJsonFile(
+            "appsettings.json",
+            optional: false,
+            reloadOnChange: true
+        );
+    })
+    .ConfigureServices((context, services) =>
+    {
+        services.AddBusinessFrameworkMongo(context.Configuration);
+    })
+    .Build();
 
-Console.WriteLine("\n========== FOOD MENU TEST ==========");
-
-Menu foodMenu = new Menu();
-
-// Cream produsele
-var pizza = new FoodItem("Margherita", 25.0f);
-var burger = new FoodItem("Burger", 30.0f);
-
-// Adaugam produsele
-foodMenu.AddOption(pizza);
-foodMenu.AddOption(burger);
-
-Console.WriteLine("Produse adaugate in FoodMenu.");
-
-// Afisam toate produsele
-Console.WriteLine("\nProduse disponibile:");
-
-foreach (var option in foodMenu.GetAllOptions())
+using (host)
 {
-    Console.WriteLine(
-        $"Nume: {option.Name}, Pret: {option.Price}, ID: {option.Id}"
-    );
+    using IServiceScope scope = host.Services.CreateScope();
+
+    InventoryService inventory =
+        scope.ServiceProvider.GetRequiredService<InventoryService>();
+
+    GenericRepository<Ingredient, Guid> ingredientRepository =
+        scope.ServiceProvider.GetRequiredService<
+            GenericRepository<Ingredient, Guid>>();
+
+    GenericRepository<Beverage, Guid> beverageRepository =
+        scope.ServiceProvider.GetRequiredService<
+            GenericRepository<Beverage, Guid>>();
+
+    Console.WriteLine("========== INVENTORY SERVICE TEST ==========");
+
+    try
+    {
+        // STEP 1: LOAD ENTITIES
+
+        var ingredients = await ingredientRepository.GetAllAsync();
+        var beverages = await beverageRepository.GetAllAsync();
+
+        Ingredient? flour = null;
+        Beverage? cola = null;
+
+        foreach (Ingredient ingredient in ingredients)
+        {
+            if (ingredient.Name == "Faina")
+            {
+                flour = ingredient;
+                break;
+            }
+        }
+
+        foreach (Beverage beverage in beverages)
+        {
+            if (beverage.Name == "Cola")
+            {
+                cola = beverage;
+                break;
+            }
+        }
+
+        if (flour == null)
+            throw new KeyNotFoundException("Faina nu exista.");
+
+        if (cola == null)
+            throw new KeyNotFoundException("Cola nu exista.");
+
+        Console.WriteLine("Entities loaded successfully.");
+
+        // STEP 2: READ INITIAL STOCK
+
+        Console.WriteLine("\n========== INITIAL STOCK ==========");
+
+        int? initialFlourStock =
+            await inventory.GetIngredientStockAsync(flour.Id);
+
+        int? initialColaStock =
+            await inventory.GetBeverageStockAsync(cola.Id);
+
+        if (initialFlourStock == null || initialColaStock == null)
+            throw new InvalidOperationException("Stoc indisponibil.");
+
+        Console.WriteLine($"Faina: {initialFlourStock} g");
+        Console.WriteLine($"Cola: {initialColaStock} units");
+
+        // STEP 3: ADD STOCK
+
+        Console.WriteLine("\n========== ADD STOCK ==========");
+
+        int flourToAdd = Math.Min(
+            100,
+            1000 - initialFlourStock.Value
+        );
+
+        int colaToAdd = 5;
+
+        if (flourToAdd > 0)
+        {
+            await inventory.AddIngredientStockAsync(
+                flour.Id,
+                flourToAdd
+            );
+
+            Console.WriteLine($"Added {flourToAdd} g flour.");
+        }
+        else
+        {
+            Console.WriteLine("Flour stock is already at maximum capacity.");
+        }
+
+        await inventory.AddBeverageStockAsync(
+            cola.Id,
+            colaToAdd
+        );
+
+        Console.WriteLine($"Added {colaToAdd} Cola units.");
+
+        // STEP 4: READ UPDATED STOCK
+
+        Console.WriteLine("\n========== UPDATED STOCK ==========");
+
+        int? updatedFlourStock =
+            await inventory.GetIngredientStockAsync(flour.Id);
+
+        int? updatedColaStock =
+            await inventory.GetBeverageStockAsync(cola.Id);
+
+        Console.WriteLine($"Faina: {updatedFlourStock} g");
+        Console.WriteLine($"Cola: {updatedColaStock} units");
+
+        // STEP 5: VALIDATE RESULTS
+
+        Console.WriteLine("\n========== VALIDATION ==========");
+
+        bool flourPassed =
+            updatedFlourStock == initialFlourStock + flourToAdd;
+
+        bool colaPassed =
+            updatedColaStock == initialColaStock + colaToAdd;
+
+        Console.WriteLine(
+            $"Flour stock test: {(flourPassed ? "PASS" : "FAIL")}"
+        );
+
+        Console.WriteLine(
+            $"Cola stock test: {(colaPassed ? "PASS" : "FAIL")}"
+        );
+
+        // STEP 6: INVALID QUANTITY TEST
+
+        Console.WriteLine("\n========== INVALID QUANTITY TEST ==========");
+
+        try
+        {
+            await inventory.AddIngredientStockAsync(flour.Id, -100);
+
+            Console.WriteLine("FAIL: Negative quantity was accepted.");
+        }
+        catch (ArgumentException)
+        {
+            Console.WriteLine("PASS: Negative quantity rejected.");
+        }
+
+        // STEP 7: FINAL RESULT
+
+        Console.WriteLine("\n========== FINAL RESULT ==========");
+
+        if (flourPassed && colaPassed)
+            Console.WriteLine("ALL INVENTORY TESTS PASSED.");
+        else
+            Console.WriteLine("SOME INVENTORY TESTS FAILED.");
+    }
+    catch (Exception ex)
+    {
+        Console.WriteLine("\nTEST ERROR:");
+        Console.WriteLine(ex);
+    }
 }
-
-// Cautam dupa nume si obtinem ID-ul
-Guid? pizzaId = foodMenu.FindOptionId("Margherita");
-
-Console.WriteLine(
-    pizzaId.HasValue
-        ? $"\nID Margherita: {pizzaId}"
-        : "\nMargherita nu a fost gasita."
-);
-
-// Verificam corectitudinea ID-ului
-Console.WriteLine(
-    $"ID corect: {pizzaId == pizza.Id}"
-);
-
-// Cautam un produs inexistent
-Guid? unknownFoodId = foodMenu.FindOptionId("Sushi");
-
-Console.WriteLine(
-    $"Produs inexistent returneaza null: {unknownFoodId == null}"
-);
-
-// Stergem un produs
-foodMenu.RemoveOption("Burger");
-
-Console.WriteLine("\nBurger eliminat.");
-
-Console.WriteLine(
-    $"Burger mai exista: {foodMenu.FindOptionId("Burger") != null}"
-);
-
-Console.WriteLine(
-    $"Numar produse ramase: {foodMenu.GetAllOptions().Count()}"
-);
-
-
-// ==========================================
-// BEVERAGE MENU TEST
-// ==========================================
-
-Console.WriteLine("\n========== BEVERAGE MENU TEST ==========");
-
-Menu beverageMenu = new Menu();
-
-// Cream bauturile
-var cola = new Beverage("Cola", 8.5f, 20);
-var water = new Beverage("Apa", 5.0f, 30);
-
-// Adaugam bauturile
-beverageMenu.AddOption(cola);
-beverageMenu.AddOption(water);
-
-Console.WriteLine("Produse adaugate in BeverageMenu.");
-
-// Afisam toate produsele
-Console.WriteLine("\nProduse disponibile:");
-
-foreach (var option in beverageMenu.GetAllOptions())
-{
-    Console.WriteLine(
-        $"Nume: {option.Name}, Pret: {option.Price}, ID: {option.Id}"
-    );
-}
-
-// Cautam dupa nume si obtinem ID-ul
-Guid? colaId = beverageMenu.FindOptionId("Cola");
-
-Console.WriteLine(
-    colaId.HasValue
-        ? $"\nID Cola: {colaId}"
-        : "\nCola nu a fost gasita."
-);
-
-// Verificam corectitudinea ID-ului
-Console.WriteLine(
-    $"ID corect: {colaId == cola.Id}"
-);
-
-// Cautam o bautura inexistenta
-Guid? unknownBeverageId = beverageMenu.FindOptionId("Fanta");
-
-Console.WriteLine(
-    $"Produs inexistent returneaza null: {unknownBeverageId == null}"
-);
-
-// Stergem o bautura
-beverageMenu.RemoveOption("Apa");
-
-Console.WriteLine("\nApa eliminata.");
-
-Console.WriteLine(
-    $"Apa mai exista: {beverageMenu.FindOptionId("Apa") != null}"
-);
-
-Console.WriteLine(
-    $"Numar produse ramase: {beverageMenu.GetAllOptions().Count()}"
-);
-
-
-// ==========================================
-// MENU SEPARATION TEST
-// ==========================================
-
-Console.WriteLine("\n========== MENU SEPARATION TEST ==========");
-
-Console.WriteLine(
-    $"Margherita in BeverageMenu: {beverageMenu.FindOptionId("Margherita") != null}"
-);
-
-Console.WriteLine(
-    $"Cola in FoodMenu: {foodMenu.FindOptionId("Cola") != null}"
-);
-
-Console.WriteLine("\n========== TESTS FINISHED ==========");
