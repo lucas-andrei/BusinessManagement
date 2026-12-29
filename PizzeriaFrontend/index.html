@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ro">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pizzeria · Management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">🍕</span>
+      <div>
+        <h1>Pizzeria</h1>
+        <p class="subtitle">Demo front-end · consumă PizzeriaAPI</p>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs">
+      <button class="tab active" data-view="orders">Comenzi</button>
+      <button class="tab" data-view="inventory">Inventar</button>
+    </nav>
+    <div class="api-status" id="apiStatus" title="Stare conexiune API">
+      <span class="dot"></span><span class="label">verific…</span>
+    </div>
+  </header>
+
+  <main class="container">
+
+    <!-- ================= COMENZI ================= -->
+    <section id="view-orders" class="view active">
+      <div class="grid-2">
+        <div>
+          <div class="section-head">
+            <h2>Meniu</h2>
+            <button class="btn-ghost" id="reloadMenu">Reîncarcă</button>
+          </div>
+
+          <div class="menu-group">
+            <h3>Mâncare</h3>
+            <div class="cards" id="foodMenu"></div>
+          </div>
+
+          <div class="menu-group">
+            <h3>Băuturi</h3>
+            <div class="cards" id="beverageMenu"></div>
+          </div>
+        </div>
+
+        <aside class="cart">
+          <h2>Coș</h2>
+          <div id="cartItems" class="cart-items">
+            <p class="empty">Coșul este gol. Adaugă produse din meniu.</p>
+          </div>
+          <div class="cart-total">
+            <span>Total</span>
+            <strong id="cartTotal">0.00 lei</strong>
+          </div>
+          <button class="btn-primary" id="placeOrder" disabled>Trimite comanda</button>
+          <div id="orderResult" class="order-result"></div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ================= INVENTAR ================= -->
+    <section id="view-inventory" class="view">
+      <div class="grid-3">
+
+        <form class="panel" id="formIngredient">
+          <h2>Ingredient nou</h2>
+          <label>Nume
+            <input name="name" required placeholder="ex. Mozzarella" />
+          </label>
+          <label>Cantitate inițială
+            <input name="initialQuantity" type="number" min="0" value="0" required />
+          </label>
+          <button class="btn-primary" type="submit">Creează ingredient</button>
+        </form>
+
+        <form class="panel" id="formBeverage">
+          <h2>Băutură nouă</h2>
+          <label>Nume
+            <input name="name" required placeholder="ex. Cola 0.5L" />
+          </label>
+          <label>Preț (lei)
+            <input name="price" type="number" min="0" step="0.01" value="0" required />
+          </label>
+          <label>Cantitate inițială
+            <input name="initialQuantity" type="number" min="0" value="0" required />
+          </label>
+          <button class="btn-primary" type="submit">Creează băutură</button>
+        </form>
+
+        <form class="panel" id="formFood">
+          <h2>Produs mâncare</h2>
+          <label>Nume
+            <input name="name" required placeholder="ex. Pizza Margherita" />
+          </label>
+          <label>Preț (lei)
+            <input name="price" type="number" min="0" step="0.01" value="0" required />
+          </label>
+          <div class="recipe">
+            <div class="recipe-head">
+              <span>Rețetă (ingrediente)</span>
+              <button type="button" class="btn-ghost" id="addRecipeRow">+ adaugă</button>
+            </div>
+            <div id="recipeRows"></div>
+          </div>
+          <button class="btn-primary" type="submit">Creează produs</button>
+        </form>
+
+      </div>
+
+      <div class="panel stock-panel">
+        <h2>Verifică / adaugă stoc</h2>
+        <div class="stock-row">
+          <select id="stockType">
+            <option value="ingredients">Ingredient</option>
+            <option value="beverages">Băutură</option>
+          </select>
+          <input id="stockId" placeholder="ID produs (GUID)" />
+          <button class="btn-ghost" id="checkStock">Vezi stoc</button>
+          <input id="stockAmount" type="number" min="1" value="1" style="max-width:110px" />
+          <button class="btn-primary" id="addStock">Adaugă stoc</button>
+        </div>
+        <div id="stockResult" class="stock-result"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <div id="toasts" class="toasts"></div>
+
+  <footer class="foot">
+    API: <code id="apiBaseLabel"></code> ·
+    <a href="#" id="editApiBase">schimbă</a>
+  </footer>
+
+  <script src="./app.js"></script>
+</body>
+</html>
