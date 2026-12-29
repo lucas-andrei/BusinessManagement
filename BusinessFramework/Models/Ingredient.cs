@@ -14,7 +14,7 @@ public class Ingredient
         Name=name;
         Quantity=quantity;
     }
-    public void ModifyQuantity(int adaos)
+     public void ModifyQuantity(int adaos)
     {
         int newQuantity = Quantity + adaos;
 

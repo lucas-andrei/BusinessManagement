@@ -8,6 +8,11 @@ public abstract class MenuOption
     public Guid Id { get; private set; } = Guid.NewGuid();
     public MenuOption(string name, float price)
     {
+        if (price <=0)
+            throw new ArgumentException("Pret invalid.");
+
+        if (string.IsNullOrWhiteSpace(name))
+    throw new ArgumentException("Nume invalid.");
         Name=name;
         Price=price;
     }
