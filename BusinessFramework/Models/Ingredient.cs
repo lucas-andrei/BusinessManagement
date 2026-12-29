@@ -6,7 +6,7 @@ public class Ingredient
     public Guid Id { get; private set; } = Guid.NewGuid();
     public string Name {get; private set;}
     public int Quantity {get; private set;}
-    private readonly int limit=1000;
+    private readonly int limit=10000;
     public Ingredient(string name, int quantity)
     {
         if (quantity < 0 || quantity > limit)
